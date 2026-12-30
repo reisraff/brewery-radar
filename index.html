@@ -303,6 +303,54 @@
   #transparencyValue{
     font-size:12px; color:var(--muted); margin-left:8px;
   }
+  /* No-Chill calculator */
+  .main-menu{flex-wrap:wrap}
+  .nc-layout{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:14px; max-width:1300px; margin:0 auto}
+  .nc-layout .panel{min-width:0; margin:0}
+  .nc-grid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px}
+  .nc-grid > div,.nc-hop-grid > div{min-width:0}
+  #no-chill-tool input[type="number"],#no-chill-tool textarea{
+    width:100%; min-height:44px; background:#0f1530; color:var(--text);
+    border:1px solid #27305a; border-radius:10px; padding:10px 12px; font:inherit;
+    font-size:14px
+  }
+  #no-chill-tool textarea{resize:vertical; min-height:120px}
+  #no-chill-tool input:focus,#no-chill-tool textarea:focus{outline:2px solid var(--brand-left); outline-offset:1px}
+  #no-chill-tool [hidden]{display:none!important}
+  .nc-full{grid-column:1/-1}
+  .nc-help{font-size:12px; color:var(--muted); line-height:1.5; margin:8px 0 0}
+  .nc-hop{border:1px solid #27305a; border-radius:10px; padding:12px; margin:10px 0; min-width:0}
+  .nc-hop-summary{display:flex; align-items:center; gap:10px; justify-content:space-between; margin-bottom:12px}
+  .nc-hop-grid{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px}
+  .nc-hop-grid .nc-hop-name{grid-column:span 2}
+  .nc-button{background:#1d2b51; color:var(--text); border:1px solid #344579; border-radius:8px; font:inherit; font-size:13px; padding:9px 14px; cursor:pointer}
+  .nc-button:hover{background:#2a3d70}
+  .nc-button:disabled{opacity:.5; cursor:not-allowed}
+  .nc-remove{background:transparent; padding:6px 10px}
+  .nc-add{width:100%; color:#a8c7ff}
+  .nc-result-grid{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px}
+  .nc-stat{background:#0f1530; border:1px solid #27305a; border-radius:10px; padding:12px; min-width:0}
+  .nc-stat label{min-height:2.5em; margin-bottom:8px}
+  .nc-stat strong{font-size:clamp(20px,3vw,30px); font-variant-numeric:tabular-nums; overflow-wrap:anywhere}
+  .nc-stat.nc-highlight{border-color:var(--brand-left)}
+  .nc-stat.nc-highlight strong{color:#93bdff}
+  .nc-error{color:#fda4af; background:#3c1c31; border:1px solid #703149; padding:10px; border-radius:8px; font-size:13px}
+  .nc-chart{height:270px; position:relative; margin-top:12px}
+  .nc-results-list{display:grid; gap:8px; margin-top:12px}
+  .nc-row-result{background:#0f1530; border:1px solid #27305a; padding:10px; border-radius:8px; overflow-wrap:anywhere}
+  .nc-row-result b{display:block; margin-bottom:6px}
+  .nc-row-result span{font-size:13px; color:var(--muted)}
+  .nc-details{margin-top:14px; line-height:1.6; font-size:13px; color:var(--muted)}
+  .nc-details summary{color:var(--text); cursor:pointer; font-weight:600}
+  .nc-details a{color:#93bdff}
+  @media(max-width:900px){.nc-layout{grid-template-columns:minmax(0,1fr)}}
+  @media(max-width:480px){
+    .nc-hop-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .nc-hop-grid .nc-hop-name{grid-column:1/-1}
+    .nc-stat{padding:8px}
+    .nc-stat strong{font-size:20px}
+    .nc-chart{height:230px}
+  }
 </style>
 </head>
 <body>
@@ -322,6 +370,7 @@
     <button class="menu-btn" data-tool="abv" data-i18n="menu_abv">Calculadora ABV</button>
     <button class="menu-btn" data-tool="color" data-i18n="menu_color">Conversor de Cor</button>
     <button class="menu-btn" data-tool="pitch" data-i18n="menu_pitch">Taxa de Inoculação</button>
+    <button class="menu-btn" data-tool="no-chill" data-i18n="nc_menu">Calculadora No-Chill</button>
   </div>
   
   <div class="tool-title">
@@ -919,10 +968,223 @@
     </div>
   </div>
 
+  <!-- No-Chill IBU calculator -->
+  <div class="tool-section" id="no-chill-tool">
+    <div class="nc-layout">
+      <section class="panel">
+        <h2 data-i18n="nc_recipe">Mosto e fervura</h2>
+        <div class="nc-grid">
+          <div>
+            <label for="ncPreVolume" data-i18n="nc_pre_volume">Volume pré-fervura (L)</label>
+            <input id="ncPreVolume" type="number" min="0.1" max="100000" step="0.1" value="40">
+          </div>
+          <div>
+            <label for="ncPreGravity" data-i18n="nc_pre_gravity">Densidade pré-fervura (SG)</label>
+            <input id="ncPreGravity" type="number" min="1" max="1.3" step="0.001" value="1.044">
+          </div>
+          <div>
+            <label for="ncPostVolume" data-i18n="nc_post_volume">Volume pós-fervura (L)</label>
+            <input id="ncPostVolume" type="number" min="0.1" max="100000" step="0.1" value="35">
+          </div>
+          <div>
+            <label for="ncBoilTime" data-i18n="nc_boil_duration">Duração da fervura (min)</label>
+            <input id="ncBoilTime" type="number" min="1" max="360" step="1" value="60">
+          </div>
+          <div class="nc-full result-item">
+            <b data-i18n="nc_post_gravity">OG pós-fervura estimada</b><span id="ncPostGravity">—</span>
+          </div>
+        </div>
+        <p class="nc-help" data-i18n="nc_volume_hint">Informe os dois volumes na mesma referência de temperatura, sem perdas por transferência. A OG é estimada pela conservação dos pontos de densidade.</p>
+      </section>
+      <section class="panel">
+        <h2 data-i18n="nc_cooling">Resfriamento</h2>
+        <div class="nc-grid">
+          <div class="nc-full">
+            <label for="ncCurveMode" data-i18n="nc_curve_mode">Curva de resfriamento</label>
+            <select id="ncCurveMode">
+              <option value="newton" data-i18n="nc_newton">Estimada (lei de Newton)</option>
+              <option value="measured" data-i18n="nc_measured">Temperaturas medidas</option>
+            </select>
+          </div>
+          <div id="ncEstimatedFields" class="nc-full nc-grid">
+            <div>
+              <label for="ncStartTemp" data-i18n="nc_start_temp">Temperatura ao desligar (°C)</label>
+              <input id="ncStartTemp" type="number" min="1" max="100" step="0.1" value="100">
+            </div>
+            <div>
+              <label for="ncAmbient" data-i18n="nc_ambient">Temperatura ambiente (°C)</label>
+              <input id="ncAmbient" type="number" min="0" max="60" step="0.1" value="25">
+            </div>
+            <div>
+              <label for="ncHalfLife" data-i18n="nc_half_life">Meia-vida térmica (min)</label>
+              <input id="ncHalfLife" type="number" min="0.1" max="1440" step="0.1" value="60">
+            </div>
+            <div>
+              <label for="ncCoolingDuration" data-i18n="nc_duration">Tempo de resfriamento (min)</label>
+              <input id="ncCoolingDuration" type="number" min="0" max="2880" step="1" value="720">
+            </div>
+            <p class="nc-full nc-help" data-i18n="nc_half_hint">Meia-vida é o tempo para reduzir pela metade a diferença entre mosto e ambiente (ex.: de 100 °C para 62,5 °C com ambiente a 25 °C).</p>
+          </div>
+          <div id="ncMeasuredFields" class="nc-full" hidden>
+            <label for="ncMeasuredPoints" data-i18n="nc_measured_label">Medições (min; °C)</label>
+            <textarea id="ncMeasuredPoints" spellcheck="false">0; 100
+30; 85
+60; 70
+120; 50
+240; 30
+720; 25</textarea>
+            <p class="nc-help" data-i18n="nc_measured_hint">Uma medição por linha: minutos após desligar; temperatura. Comece em 0 min e inclua o fim do resfriamento. Aceita vírgulas decimais; interpola entre pontos, sem extrapolar.</p>
+          </div>
+        </div>
+      </section>
+      <section class="panel">
+        <h2 data-i18n="nc_hops">Adições de lúpulo</h2>
+        <p class="nc-help" data-i18n="nc_hop_hint">Na fervura, informe os minutos restantes até desligar. No whirlpool/no-chill, informe os minutos decorridos após desligar. O modelo assume que os alfa-ácidos permanecem disponíveis.</p>
+        <div id="ncHops"></div>
+        <button type="button" id="ncAddHop" class="nc-button nc-add" data-i18n="nc_add_hop">+ Adicionar lúpulo</button>
+        <template id="ncHopTemplate">
+          <fieldset class="nc-hop">
+            <legend data-i18n="nc_hop">Lúpulo</legend>
+            <div class="nc-hop-summary">
+              <span class="nc-help nc-hop-number"></span>
+              <button type="button" class="nc-button nc-remove" data-i18n="nc_remove">Remover</button>
+            </div>
+            <div class="nc-hop-grid">
+              <div class="nc-hop-name">
+                <label data-i18n="nc_name">Nome (opcional)</label>
+                <input type="text" data-nc="name" maxlength="80">
+              </div>
+              <div>
+                <label data-i18n="nc_grams">Quantidade (g)</label>
+                <input type="number" data-nc="grams" min="0" max="1000000" step="0.1" value="20">
+              </div>
+              <div>
+                <label data-i18n="nc_alpha">Alfa-ácidos (%)</label>
+                <input type="number" data-nc="alpha" min="0" max="100" step="0.1" value="10">
+              </div>
+              <div>
+                <label data-i18n="nc_stage">Etapa</label>
+                <select data-nc="stage">
+                  <option value="boil" data-i18n="nc_boil">Fervura</option>
+                  <option value="cooling" data-i18n="nc_whirlpool">Whirlpool / No-Chill</option>
+                </select>
+              </div>
+              <div>
+                <label class="nc-time-label" data-i18n="nc_before">Min antes de desligar</label>
+                <input type="number" data-nc="time" min="0" max="2880" step="0.1" value="10">
+              </div>
+            </div>
+          </fieldset>
+        </template>
+      </section>
+      <section class="panel">
+        <h2 data-i18n="nc_results">Estimativa de amargor</h2>
+        <div id="ncError" class="nc-error" role="alert" hidden></div>
+        <div id="ncResults" aria-live="polite">
+          <div class="nc-result-grid">
+            <div class="nc-stat">
+              <label data-i18n="nc_quick">IBU · resfriamento imediato</label>
+              <strong id="ncBoilIbu">—</strong>
+            </div>
+            <div class="nc-stat">
+              <label data-i18n="nc_extra">IBU · adicional no resfriamento</label>
+              <strong id="ncExtraIbu">—</strong>
+            </div>
+            <div class="nc-stat nc-highlight">
+              <label data-i18n="nc_total">IBU · total No-Chill</label>
+              <strong id="ncTotalIbu">—</strong>
+            </div>
+          </div>
+          <div class="converter-results">
+            <div class="result-item">
+              <b data-i18n="nc_equivalent">Tempo equivalente a 100 °C</b>
+              <span id="ncEquivalent">—</span>
+            </div>
+            <div class="result-item">
+              <b data-i18n="nc_end_temp">Temperatura final</b>
+              <span id="ncEndTemp">—</span>
+            </div>
+          </div>
+          <p class="nc-help" data-i18n="nc_baseline_hint">O cenário de referência assume resfriamento instantâneo ao desligar, sem utilização de adições posteriores.</p>
+          <div class="nc-chart"><canvas id="ncChart" role="img" aria-label="Cooling curve"></canvas></div>
+          <label for="ncTarget" data-i18n="nc_target">IBU desejado (opcional)</label>
+          <input id="ncTarget" type="number" min="0" max="1000" step="0.1" placeholder="30">
+          <p class="nc-help" id="ncTargetSummary"></p>
+          <div id="ncPerHop" class="nc-results-list"></div>
+        </div>
+        <details class="nc-details">
+          <summary data-i18n="nc_method">Modelo, referências e limitações</summary>
+          <p data-i18n="nc_method_text">Tinseth para a utilização na fervura; na curva térmica, integração da velocidade relativa de Arrhenius com energia de ativação de 98,6 kJ/mol. A taxa é normalizada a 100 °C e aplicada ao tempo equivalente de Tinseth. A densidade média durante cada adição na fervura considera evaporação linear; durante o resfriamento utiliza-se a OG pós-fervura.</p>
+          <p data-i18n="nc_limitations">Modelo híbrido experimental, não validado em cervejarias. Os dados cinéticos originais foram medidos em solução tampão entre 90 e 130 °C; abaixo de 90 °C são extrapolados. Não considera pH, forma do lúpulo, perdas, degradação de iso-alfa-ácidos ou resfriamento não uniforme. Retirar o lúpulo não elimina os alfa-ácidos já dissolvidos. O IBU real pode divergir.</p>
+          <ul>
+            <li><a href="https://www.realbeer.com/hops/research.html" target="_blank" rel="noopener">Glenn Tinseth — Hop Utilization Numbers</a></li>
+            <li><a href="https://doi.org/10.1021/jf0481296" target="_blank" rel="noopener">Malowicki &amp; Shellhammer (2005), DOI: 10.1021/jf0481296</a></li>
+          </ul>
+        </details>
+      </section>
+    </div>
+  </div>
+
 <script>
 /* =====================  INTERNACIONALIZAÇÃO  ===================== */
 const TRANSLATIONS = {
   pt: {
+    nc_menu: "Calculadora No-Chill",
+    nc_recipe: "Mosto e fervura",
+    nc_pre_volume: "Volume pré-fervura (L)",
+    nc_pre_gravity: "Densidade pré-fervura (SG)",
+    nc_post_volume: "Volume pós-fervura (L)",
+    nc_boil_duration: "Duração da fervura (min)",
+    nc_post_gravity: "OG pós-fervura estimada",
+    nc_volume_hint: "Informe os dois volumes na mesma referência de temperatura, sem perdas por transferência. A OG é estimada pela conservação dos pontos de densidade.",
+    nc_cooling: "Resfriamento",
+    nc_curve_mode: "Curva de resfriamento",
+    nc_newton: "Estimada (lei de Newton)",
+    nc_measured: "Temperaturas medidas",
+    nc_start_temp: "Temperatura ao desligar (°C)",
+    nc_ambient: "Temperatura ambiente (°C)",
+    nc_half_life: "Meia-vida térmica (min)",
+    nc_duration: "Tempo de resfriamento (min)",
+    nc_half_hint: "Meia-vida é o tempo para reduzir pela metade a diferença entre mosto e ambiente (ex.: de 100 °C para 62,5 °C com ambiente a 25 °C).",
+    nc_measured_label: "Medições (min; °C)",
+    nc_measured_hint: "Uma medição por linha: minutos após desligar; temperatura. Comece em 0 min e inclua o fim do resfriamento. Aceita vírgulas decimais; interpola entre pontos, sem extrapolar.",
+    nc_hops: "Adições de lúpulo",
+    nc_hop_hint: "Na fervura, informe os minutos restantes até desligar. No whirlpool/no-chill, informe os minutos decorridos após desligar. O modelo assume que os alfa-ácidos permanecem disponíveis.",
+    nc_add_hop: "+ Adicionar lúpulo",
+    nc_hop: "Lúpulo",
+    nc_remove: "Remover",
+    nc_name: "Nome (opcional)",
+    nc_grams: "Quantidade (g)",
+    nc_alpha: "Alfa-ácidos (%)",
+    nc_stage: "Etapa",
+    nc_boil: "Fervura",
+    nc_whirlpool: "Whirlpool / No-Chill",
+    nc_before: "Min antes de desligar",
+    nc_after: "Min após desligar",
+    nc_results: "Estimativa de amargor",
+    nc_quick: "IBU · resfriamento imediato",
+    nc_extra: "IBU · adicional no resfriamento",
+    nc_total: "IBU · total No-Chill",
+    nc_equivalent: "Tempo equivalente a 100 °C",
+    nc_end_temp: "Temperatura final",
+    nc_baseline_hint: "O cenário de referência assume resfriamento instantâneo ao desligar, sem utilização de adições posteriores.",
+    nc_target: "IBU desejado (opcional)",
+    nc_target_hint: "Informe um IBU alvo para redimensionar proporcionalmente todas as adições, sem alterar os tempos.",
+    nc_invalid_target: "Informe um IBU alvo entre 0 e 1000.",
+    nc_zero_target: "Não é possível calcular as quantidades: o IBU total é zero.",
+    nc_scaled_total: "Multiplicador: ×{factor} · total ajustado: {grams} g. Veja as quantidades por adição abaixo.",
+    nc_added_at: "adicionado a",
+    nc_adjusted: "ajustado",
+    nc_chart_label: "Curva de temperatura do mosto ao longo do resfriamento",
+    nc_temperature: "Temperatura do mosto",
+    nc_minutes: "Minutos após desligar",
+    nc_invalid_recipe: "Confira os volumes, a densidade (1,000–1,300) e a duração da fervura (1–360 min). O volume pós-fervura não deve superar o pré-fervura.",
+    nc_invalid_cooling: "Confira a curva: temperatura inicial até 100 °C e superior à ambiente, meia-vida positiva e duração de 0–2880 min.",
+    nc_invalid_points: "Informe de 2 a 500 medições válidas, começando em 0 min, com tempos crescentes até 2880 min e temperaturas de 0–100 °C. Use min; °C.",
+    nc_invalid_hops: "Confira as adições: quantidade não negativa, alfa-ácidos de 0–100% e tempo dentro da duração da etapa selecionada.",
+    nc_method: "Modelo, referências e limitações",
+    nc_method_text: "Tinseth para a utilização na fervura; na curva térmica, integração da velocidade relativa de Arrhenius com energia de ativação de 98,6 kJ/mol. A taxa é normalizada a 100 °C e aplicada ao tempo equivalente de Tinseth. A densidade média durante cada adição na fervura considera evaporação linear; durante o resfriamento utiliza-se a OG pós-fervura.",
+    nc_limitations: "Modelo híbrido experimental, não validado em cervejarias. Os dados cinéticos originais foram medidos em solução tampão entre 90 e 130 °C; abaixo de 90 °C são extrapolados. Não considera pH, forma do lúpulo, perdas, degradação de iso-alfa-ácidos ou resfriamento não uniforme. Retirar o lúpulo não elimina os alfa-ácidos já dissolvidos. O IBU real pode divergir.",
     main_title: "Radar de Cervejaria",
     menu_hop_radar: "Radar de Lúpulos",
     menu_yeast_radar: "Radar de Leveduras",
@@ -1053,6 +1315,62 @@ const TRANSLATIONS = {
     or_text: "ou"
   },
   en: {
+    nc_menu: "No-Chill Calculator",
+    nc_recipe: "Wort and boil",
+    nc_pre_volume: "Pre-boil volume (L)",
+    nc_pre_gravity: "Pre-boil gravity (SG)",
+    nc_post_volume: "Post-boil volume (L)",
+    nc_boil_duration: "Total boil duration (min)",
+    nc_post_gravity: "Estimated post-boil OG",
+    nc_volume_hint: "Enter both volumes at the same reference temperature, excluding transfer losses. OG is estimated by conserving gravity points.",
+    nc_cooling: "Cooling",
+    nc_curve_mode: "Cooling curve",
+    nc_newton: "Estimated (Newton’s law)",
+    nc_measured: "Measured temperatures",
+    nc_start_temp: "Flameout temperature (°C)",
+    nc_ambient: "Ambient temperature (°C)",
+    nc_half_life: "Thermal half-life (min)",
+    nc_duration: "Cooling duration (min)",
+    nc_half_hint: "Half-life is the time for the wort-to-ambient temperature difference to halve (e.g. 100 °C to 62.5 °C at 25 °C ambient).",
+    nc_measured_label: "Measurements (min; °C)",
+    nc_measured_hint: "One measurement per line: minutes after flameout; temperature. Start at 0 min and include the end of cooling. Decimal commas are accepted; interpolation between points only.",
+    nc_hops: "Hop additions",
+    nc_hop_hint: "For boil additions, enter the minutes remaining until flameout. For whirlpool/no-chill additions, enter minutes elapsed after flameout. The model assumes alpha acids remain available.",
+    nc_add_hop: "+ Add hop",
+    nc_hop: "Hop",
+    nc_remove: "Remove",
+    nc_name: "Name (optional)",
+    nc_grams: "Weight (g)",
+    nc_alpha: "Alpha acids (%)",
+    nc_stage: "Stage",
+    nc_boil: "Boil",
+    nc_whirlpool: "Whirlpool / No-Chill",
+    nc_before: "Min before flameout",
+    nc_after: "Min after flameout",
+    nc_results: "Bitterness estimate",
+    nc_quick: "IBU · immediate cooling",
+    nc_extra: "IBU · additional during cooling",
+    nc_total: "IBU · No-Chill total",
+    nc_equivalent: "Equivalent time at 100 °C",
+    nc_end_temp: "Final temperature",
+    nc_baseline_hint: "The reference scenario assumes instant cooling at flameout, with no utilization from later additions.",
+    nc_target: "Target IBU (optional)",
+    nc_target_hint: "Enter a target IBU to scale all hop weights proportionally without changing their timing.",
+    nc_invalid_target: "Enter a target IBU between 0 and 1000.",
+    nc_zero_target: "Cannot calculate adjusted weights: total IBU is zero.",
+    nc_scaled_total: "Multiplier: ×{factor} · adjusted total: {grams} g. See each addition below.",
+    nc_added_at: "added at",
+    nc_adjusted: "adjusted",
+    nc_chart_label: "Wort temperature over the cooling period",
+    nc_temperature: "Wort temperature",
+    nc_minutes: "Minutes after flameout",
+    nc_invalid_recipe: "Check both volumes, gravity (1.000–1.300) and boil duration (1–360 min). Post-boil volume must not exceed pre-boil volume.",
+    nc_invalid_cooling: "Check cooling: initial temperature up to 100 °C and above ambient, positive half-life, and duration 0–2880 min.",
+    nc_invalid_points: "Enter 2–500 valid measurements starting at 0 min, with increasing times up to 2880 min and temperatures of 0–100 °C. Use min; °C.",
+    nc_invalid_hops: "Check additions: non-negative weight, alpha acids 0–100%, and time within the selected stage.",
+    nc_method: "Model, references and limitations",
+    nc_method_text: "Tinseth for boil utilization; for the cooling curve, integration of the relative Arrhenius rate with an activation energy of 98.6 kJ/mol. The rate is normalized at 100 °C and used as Tinseth equivalent time. Average gravity for each boil addition assumes linear evaporation; cooling uses post-boil OG.",
+    nc_limitations: "Experimental hybrid model, not validated in breweries. The original kinetic data were measured in a buffer solution from 90 to 130 °C; below 90 °C they are extrapolated. It does not model pH, hop form, losses, iso-alpha acid degradation, or uneven cooling. Removing hops does not remove dissolved alpha acids. Actual IBU may differ.",
     main_title: "Brewery Radar",
     menu_hop_radar: "Hop Radar",
     menu_yeast_radar: "Yeast Radar",
@@ -1185,6 +1503,62 @@ const TRANSLATIONS = {
     or_text: "or"
   },
   es: {
+    nc_menu: "Calculadora No-Chill",
+    nc_recipe: "Mosto y hervor",
+    nc_pre_volume: "Volumen pre-hervor (L)",
+    nc_pre_gravity: "Densidad pre-hervor (SG)",
+    nc_post_volume: "Volumen post-hervor (L)",
+    nc_boil_duration: "Duración del hervor (min)",
+    nc_post_gravity: "OG post-hervor estimada",
+    nc_volume_hint: "Introduce ambos volúmenes a la misma temperatura de referencia, sin pérdidas por trasiego. La OG se estima conservando los puntos de densidad.",
+    nc_cooling: "Enfriamiento",
+    nc_curve_mode: "Curva de enfriamiento",
+    nc_newton: "Estimada (ley de Newton)",
+    nc_measured: "Temperaturas medidas",
+    nc_start_temp: "Temperatura al apagar (°C)",
+    nc_ambient: "Temperatura ambiente (°C)",
+    nc_half_life: "Semivida térmica (min)",
+    nc_duration: "Duración del enfriamiento (min)",
+    nc_half_hint: "La semivida es el tiempo en que se reduce a la mitad la diferencia entre mosto y ambiente (p. ej., de 100 °C a 62,5 °C con ambiente a 25 °C).",
+    nc_measured_label: "Mediciones (min; °C)",
+    nc_measured_hint: "Una medición por línea: minutos después de apagar; temperatura. Empieza en 0 min e incluye el final del enfriamiento. Acepta comas decimales; interpola entre puntos sin extrapolar.",
+    nc_hops: "Adiciones de lúpulo",
+    nc_hop_hint: "Para adiciones durante el hervor, indica los minutos restantes hasta apagar. Para whirlpool/no-chill, indica los minutos transcurridos después de apagar. El modelo supone que los alfa-ácidos siguen disponibles.",
+    nc_add_hop: "+ Añadir lúpulo",
+    nc_hop: "Lúpulo",
+    nc_remove: "Eliminar",
+    nc_name: "Nombre (opcional)",
+    nc_grams: "Cantidad (g)",
+    nc_alpha: "Alfa-ácidos (%)",
+    nc_stage: "Etapa",
+    nc_boil: "Hervor",
+    nc_whirlpool: "Whirlpool / No-Chill",
+    nc_before: "Min antes de apagar",
+    nc_after: "Min después de apagar",
+    nc_results: "Estimación del amargor",
+    nc_quick: "IBU · enfriamiento inmediato",
+    nc_extra: "IBU · adicional durante enfriamiento",
+    nc_total: "IBU · total No-Chill",
+    nc_equivalent: "Tiempo equivalente a 100 °C",
+    nc_end_temp: "Temperatura final",
+    nc_baseline_hint: "El escenario de referencia supone enfriamiento instantáneo al apagar, sin utilización de adiciones posteriores.",
+    nc_target: "IBU objetivo (opcional)",
+    nc_target_hint: "Introduce un IBU objetivo para escalar proporcionalmente todas las cantidades, sin cambiar los tiempos.",
+    nc_invalid_target: "Introduce un IBU objetivo entre 0 y 1000.",
+    nc_zero_target: "No se pueden calcular las cantidades: el IBU total es cero.",
+    nc_scaled_total: "Multiplicador: ×{factor} · total ajustado: {grams} g. Consulta cada adición abajo.",
+    nc_added_at: "añadido a",
+    nc_adjusted: "ajustado",
+    nc_chart_label: "Temperatura del mosto durante el enfriamiento",
+    nc_temperature: "Temperatura del mosto",
+    nc_minutes: "Minutos después de apagar",
+    nc_invalid_recipe: "Comprueba ambos volúmenes, densidad (1,000–1,300) y duración del hervor (1–360 min). El volumen post-hervor no puede superar el pre-hervor.",
+    nc_invalid_cooling: "Comprueba la curva: temperatura inicial hasta 100 °C y superior a la ambiente, semivida positiva y duración de 0–2880 min.",
+    nc_invalid_points: "Introduce entre 2 y 500 mediciones válidas, empezando en 0 min, con tiempos crecientes hasta 2880 min y temperaturas de 0–100 °C. Usa min; °C.",
+    nc_invalid_hops: "Comprueba las adiciones: cantidad no negativa, alfa-ácidos de 0–100% y tiempo dentro de la etapa seleccionada.",
+    nc_method: "Modelo, referencias y limitaciones",
+    nc_method_text: "Tinseth para la utilización durante el hervor; para la curva térmica, integración de la velocidad relativa de Arrhenius con energía de activación de 98,6 kJ/mol. La tasa se normaliza a 100 °C y se aplica al tiempo equivalente de Tinseth. La densidad media de cada adición supone evaporación lineal; el enfriamiento usa la OG post-hervor.",
+    nc_limitations: "Modelo híbrido experimental, no validado en cervecerías. Los datos cinéticos originales se midieron en solución tampón entre 90 y 130 °C; por debajo de 90 °C se extrapolan. No incluye pH, forma del lúpulo, pérdidas, degradación de iso-alfa-ácidos o enfriamiento desigual. Retirar el lúpulo no elimina los alfa-ácidos disueltos. El IBU real puede diferir.",
     main_title: "Radar de Cervecería",
     menu_hop_radar: "Radar de Lúpulos",
     menu_yeast_radar: "Radar de Levaduras",
@@ -2436,6 +2810,8 @@ function updateTexts() {
     if (cellsResult && cellsResult.textContent !== '—') {
       calculatePitchRate();
     }
+  } else if (currentTool === 'no-chill') {
+    updateNoChill();
   }
 }
 
@@ -2503,6 +2879,8 @@ function switchTool(toolName) {
     switchTab('aroma');
   } else if (toolName === 'yeast') {
     switchYeastTab('yeast-aroma');
+  } else if (toolName === 'no-chill') {
+    updateNoChill();
   }
 }
 
@@ -3243,6 +3621,310 @@ document.getElementById('pitchRateType').addEventListener('change', function() {
   calculatePitchRate();
 });
 
+/* ===================== NO-CHILL CALCULATOR ===================== */
+// BEGIN NO-CHILL MODEL (pure functions, also exercised by node --test)
+const NoChill = (() => {
+  const RATE_CONSTANT = 0.04; // Tinseth, min^-1
+  const ACTIVATION_OVER_R = 11858; // Malowicki & Shellhammer (2005), kelvin
+  const gravityFactor = sg => 1.65 * Math.pow(0.000125, sg - 1) / 4.15;
+
+  function relativeRate(celsius) {
+    return Math.exp(-ACTIVATION_OVER_R * (1 / (celsius + 273.15) - 1 / 373.15));
+  }
+
+  function newtonCurve(start, ambient, halfLife, duration) {
+    if (![start, ambient, halfLife, duration].every(Number.isFinite) ||
+        ambient < 0 || ambient >= start || start > 100 ||
+        halfLife <= 0 || duration < 0 || duration > 2880) {
+      throw new Error('nc_invalid_cooling');
+    }
+    return {
+      duration,
+      knots: [],
+      temperatureAt: t => ambient + (start - ambient) * Math.pow(0.5, t / halfLife)
+    };
+  }
+
+  function measuredCurve(points) {
+    if (points.length < 2 || points[0][0] !== 0 ||
+        points.some(([time, temp], i) => !Number.isFinite(time) ||
+          !Number.isFinite(temp) || time < 0 || time > 2880 || temp < 0 || temp > 100 ||
+          (i > 0 && time <= points[i - 1][0]))) {
+      throw new Error('nc_invalid_points');
+    }
+    const duration = points[points.length - 1][0];
+    return {
+      duration,
+      knots: points.map(p => p[0]),
+      temperatureAt: t => {
+        if (t < 0 || t > duration) throw new RangeError('Outside measured curve');
+        if (t === 0) return points[0][1];
+        let lo = 1, hi = points.length - 1;
+        while (lo < hi) {
+          const mid = Math.floor((lo + hi) / 2);
+          if (points[mid][0] < t) lo = mid + 1;
+          else hi = mid;
+        }
+        const [a, ta] = points[lo - 1], [b, tb] = points[lo];
+        return ta + (tb - ta) * (t - a) / (b - a);
+      }
+    };
+  }
+
+  // Trapezoidal quadrature, max 0.5 min per subinterval. Include every
+  // measurement knot and both integration boundaries (including late additions).
+  function equivalentMinutes(curve, from = 0, to = curve.duration) {
+    if (from < 0 || to > curve.duration || from > to) throw new RangeError('Outside cooling curve');
+    const times = [from, ...curve.knots.filter(t => t > from && t < to), to];
+    let sum = 0;
+    for (let i = 1; i < times.length; i++) {
+      const a = times[i - 1], b = times[i];
+      if (b === a) continue;
+      const n = Math.ceil((b - a) / 0.5), step = (b - a) / n;
+      let prev = relativeRate(curve.temperatureAt(a));
+      for (let j = 1; j <= n; j++) {
+        const next = relativeRate(curve.temperatureAt(j === n ? b : a + j * step));
+        sum += (prev + next) * step / 2;
+        prev = next;
+      }
+    }
+    return sum;
+  }
+
+  // Gravity points times volume are conserved during a linear evaporation.
+  // Average gravity is specific to the actual addition's boil exposure interval.
+  function averageBoilGravity(preVolume, preGravity, postVolume, boilDuration, minutes) {
+    const volumeAtAddition = postVolume + (preVolume - postVolume) * minutes / boilDuration;
+    const difference = volumeAtAddition - postVolume;
+    const averageInverseVolume = difference === 0
+      ? 1 / postVolume
+      : Math.log1p(difference / postVolume) / difference;
+    return 1 + (preGravity - 1) * preVolume * averageInverseVolume;
+  }
+
+  function calculate({preVolume, preGravity, postVolume, boilDuration, curve, hops}) {
+    if (![preVolume, preGravity, postVolume, boilDuration].every(Number.isFinite) ||
+        preVolume <= 0 || postVolume <= 0 || postVolume > preVolume ||
+        preVolume > 100000 || preGravity < 1 || preGravity > 1.3 ||
+        boilDuration <= 0 || boilDuration > 360) throw new Error('nc_invalid_recipe');
+    const postGravity = 1 + (preGravity - 1) * preVolume / postVolume;
+    if (postGravity > 1.3) throw new Error('nc_invalid_recipe');
+    const totalEquivalent = equivalentMinutes(curve);
+    const additions = hops.map(hop => {
+      const {grams, alpha, stage, time} = hop;
+      if (![grams, alpha, time].every(Number.isFinite) ||
+          grams < 0 || grams > 1000000 || alpha < 0 || alpha > 100 || time < 0 ||
+          (stage !== 'boil' && stage !== 'cooling') ||
+          (stage === 'boil' && time > boilDuration) ||
+          (stage === 'cooling' && time > curve.duration)) throw new Error('nc_invalid_hops');
+      const boilMinutes = stage === 'boil' ? time : 0;
+      const coolingMinutes = stage === 'boil' ? totalEquivalent : equivalentMinutes(curve, time);
+      const mgPerLiter = grams * (alpha / 100) * 1000 / postVolume;
+      const boilGravity = averageBoilGravity(preVolume, preGravity, postVolume, boilDuration, boilMinutes);
+      // Apply the Tinseth gravity factor independently to the boil and cooling
+      // phases, preserving the exponential utilization already accrued in the boil.
+      const base = mgPerLiter * gravityFactor(boilGravity) * -Math.expm1(-RATE_CONSTANT * boilMinutes);
+      const extra = mgPerLiter * gravityFactor(postGravity) *
+        Math.exp(-RATE_CONSTANT * boilMinutes) * -Math.expm1(-RATE_CONSTANT * coolingMinutes);
+      return {...hop, base, extra, total: base + extra, equivalent: coolingMinutes,
+        additionTemp: stage === 'boil' ? 100 : curve.temperatureAt(time)};
+    });
+    const base = additions.reduce((sum, hop) => sum + hop.base, 0);
+    const extra = additions.reduce((sum, hop) => sum + hop.extra, 0);
+    return {postGravity, base, extra, total: base + extra, additions,
+      equivalent: totalEquivalent, endTemp: curve.temperatureAt(curve.duration)};
+  }
+
+  // Proportionally scale all additions; never divide by zero.
+  function targetScale(result, target) {
+    if (!Number.isFinite(target) || target < 0 || result.total <= 0) return null;
+    return target / result.total;
+  }
+
+  return {relativeRate, newtonCurve, measuredCurve, equivalentMinutes,
+    averageBoilGravity, calculate, targetScale};
+})();
+// END NO-CHILL MODEL
+
+const ncRoot = document.getElementById('no-chill-tool');
+const ncGet = id => document.getElementById(id);
+let ncChart = null, ncHopId = 0;
+
+function ncAddHop(values = {}) {
+  const row = ncGet('ncHopTemplate').content.firstElementChild.cloneNode(true);
+  const fields = ['name', 'grams', 'alpha', 'stage', 'time'];
+  const id = ++ncHopId;
+  fields.forEach(key => {
+    const input = row.querySelector('[data-nc="' + key + '"]');
+    input.id = 'nc-hop-' + id + '-' + key;
+    input.previousElementSibling.htmlFor = input.id;
+    if (values[key] !== undefined) input.value = values[key];
+  });
+  row.querySelectorAll('[data-i18n]').forEach(el => {
+    el.textContent = TRANSLATIONS[currentLang][el.dataset.i18n];
+  });
+  row.querySelector('.nc-remove').addEventListener('click', () => {
+    row.remove();
+    updateNoChill();
+  });
+  ncGet('ncHops').appendChild(row);
+}
+
+function ncParseMeasured(text) {
+  const lines = text.trim().split(/\r?\n/).filter(line => line.trim());
+  if (lines.length > 500) throw new Error('nc_invalid_points');
+  return lines.map(line => {
+    const pair = line.split(';').map(value => value.trim().replace(',', '.'));
+    if (pair.length !== 2 || pair.some(value => !/^\d+(?:\.\d+)?$/.test(value))) {
+      throw new Error('nc_invalid_points');
+    }
+    return pair.map(Number);
+  });
+}
+
+function ncReadCurve() {
+  if (ncGet('ncCurveMode').value === 'measured') {
+    return NoChill.measuredCurve(ncParseMeasured(ncGet('ncMeasuredPoints').value));
+  }
+  return NoChill.newtonCurve(ncGet('ncStartTemp').valueAsNumber,
+    ncGet('ncAmbient').valueAsNumber, ncGet('ncHalfLife').valueAsNumber,
+    ncGet('ncCoolingDuration').valueAsNumber);
+}
+
+function ncRenderChart(curve, additions, t) {
+  // Chart.js is already pinned by the app. Delay construction until visible.
+  const canvas = ncGet('ncChart');
+  canvas.setAttribute('aria-label', t.nc_chart_label);
+  const times = [0, curve.duration, ...curve.knots];
+  for (let i = 1; i < 120; i++) times.push(curve.duration * i / 120);
+  const points = [...new Set(times)].sort((a, b) => a - b)
+    .map(x => ({x, y: curve.temperatureAt(x)}));
+  const hopPoints = additions.filter(hop => hop.stage === 'cooling')
+    .map(hop => ({x: hop.time, y: hop.additionTemp}));
+  if (!ncChart) {
+    ncChart = new Chart(canvas, {
+      type: 'line',
+      data: {datasets: [
+        {label: t.nc_temperature, data: points, borderColor: '#4c8df6',
+          backgroundColor: '#4c8df6', pointRadius: 0, borderWidth: 2, tension: 0},
+        {label: t.nc_whirlpool, data: hopPoints, borderColor: '#e65bb7',
+          backgroundColor: '#e65bb7', pointRadius: 5, pointHoverRadius: 7, showLine: false}
+      ]},
+      options: {
+        responsive: true, maintainAspectRatio: false, animation: false,
+        interaction: {mode: 'nearest', intersect: false},
+        plugins: {legend: {labels: {color: '#a8b3cf'}}},
+        scales: {
+          x: {type: 'linear', min: 0, max: Math.max(1, curve.duration),
+            title: {display: true, text: t.nc_minutes, color: '#a8b3cf'},
+            ticks: {color: '#a8b3cf'}, grid: {color: '#27305a'}},
+          y: {min: 0, max: 100, title: {display: true, text: '°C', color: '#a8b3cf'},
+            ticks: {color: '#a8b3cf'}, grid: {color: '#27305a'}}
+        }
+      }
+    });
+  } else {
+    ncChart.data.datasets[0].data = points;
+    ncChart.data.datasets[0].label = t.nc_temperature;
+    ncChart.data.datasets[1].data = hopPoints;
+    ncChart.data.datasets[1].label = t.nc_whirlpool;
+    ncChart.options.scales.x.max = Math.max(1, curve.duration);
+    ncChart.options.scales.x.title.text = t.nc_minutes;
+    ncChart.update();
+  }
+}
+
+function updateNoChill() {
+  const t = TRANSLATIONS[currentLang];
+  const locale = {pt: 'pt-BR', en: 'en-US', es: 'es-ES'}[currentLang];
+  const format = (value, digits = 1) => value.toLocaleString(locale,
+    {minimumFractionDigits: digits, maximumFractionDigits: digits});
+  const measured = ncGet('ncCurveMode').value === 'measured';
+  ncGet('ncEstimatedFields').hidden = measured;
+  ncGet('ncMeasuredFields').hidden = !measured;
+  const rows = [...ncGet('ncHops').querySelectorAll('.nc-hop')];
+  ncGet('ncAddHop').disabled = rows.length >= 40;
+  const hops = rows.map((row, index) => {
+    const field = key => row.querySelector('[data-nc="' + key + '"]');
+    const stage = field('stage').value;
+    const label = row.querySelector('.nc-time-label');
+    const key = stage === 'boil' ? 'nc_before' : 'nc_after';
+    label.dataset.i18n = key;
+    label.textContent = t[key];
+    row.querySelector('.nc-remove').disabled = rows.length <= 1;
+    row.querySelector('.nc-hop-number').textContent = '#' + (index + 1);
+    return {name: field('name').value.trim(), grams: field('grams').valueAsNumber,
+      alpha: field('alpha').valueAsNumber, stage, time: field('time').valueAsNumber};
+  });
+
+  try {
+    const curve = ncReadCurve();
+    const result = NoChill.calculate({
+      preVolume: ncGet('ncPreVolume').valueAsNumber,
+      preGravity: ncGet('ncPreGravity').valueAsNumber,
+      postVolume: ncGet('ncPostVolume').valueAsNumber,
+      boilDuration: ncGet('ncBoilTime').valueAsNumber,
+      curve, hops
+    });
+    ncGet('ncError').hidden = true;
+    ncGet('ncResults').hidden = false;
+    ncGet('ncPostGravity').textContent = result.postGravity.toFixed(3);
+    ncGet('ncBoilIbu').textContent = format(result.base);
+    ncGet('ncExtraIbu').textContent = '+' + format(result.extra);
+    ncGet('ncTotalIbu').textContent = format(result.total);
+    ncGet('ncEquivalent').textContent = format(result.equivalent) + ' min';
+    ncGet('ncEndTemp').textContent = format(result.endTemp) + ' °C';
+
+    const targetInput = ncGet('ncTarget');
+    const target = targetInput.valueAsNumber;
+    const validTarget = !targetInput.validity.badInput && Number.isFinite(target) && target >= 0 && target <= 1000;
+    const scale = validTarget ? NoChill.targetScale(result, target) : null;
+    const targetSummary = ncGet('ncTargetSummary');
+    if (!targetInput.value && !targetInput.validity.badInput) targetSummary.textContent = t.nc_target_hint;
+    else if (!validTarget) targetSummary.textContent = t.nc_invalid_target;
+    else if (scale === null) targetSummary.textContent = t.nc_zero_target;
+    else targetSummary.textContent = t.nc_scaled_total.replace('{factor}', format(scale, 3))
+      .replace('{grams}', format(hops.reduce((sum, hop) => sum + hop.grams * scale, 0)));
+
+    const list = ncGet('ncPerHop');
+    list.replaceChildren();
+    result.additions.forEach((hop, index) => {
+      const row = document.createElement('div');
+      row.className = 'nc-row-result';
+      const title = document.createElement('b');
+      title.textContent = hop.name || t.nc_hop + ' ' + (index + 1);
+      const details = document.createElement('span');
+      details.textContent = format(hop.base) + ' + ' + format(hop.extra) + ' = ' +
+        format(hop.total) + ' IBU · ' + format(hop.equivalent) + ' min @ 100 °C' +
+        (hop.stage === 'cooling' ? ' · ' + t.nc_added_at + ' ' + format(hop.additionTemp) + ' °C' : '') +
+        (scale !== null ? ' · ' + t.nc_adjusted + ': ' + format(hop.grams * scale) + ' g' : '');
+      row.append(title, details);
+      list.appendChild(row);
+    });
+    if (currentTool === 'no-chill') ncRenderChart(curve, result.additions, t);
+  } catch (error) {
+    if (!['nc_invalid_recipe', 'nc_invalid_cooling', 'nc_invalid_points', 'nc_invalid_hops'].includes(error.message)) throw error;
+    ncGet('ncError').textContent = t[error.message];
+    ncGet('ncError').hidden = false;
+    ncGet('ncResults').hidden = true;
+    ncGet('ncPostGravity').textContent = '—';
+  }
+}
+
+ncAddHop({grams: 25, alpha: 12, time: 60});
+ncAddHop({grams: 20, alpha: 10, time: 10});
+ncGet('ncAddHop').addEventListener('click', () => {
+  ncAddHop({time: 0});
+  updateNoChill();
+  ncGet('ncHops').lastElementChild.querySelector('input').focus();
+});
+ncRoot.addEventListener('input', event => {
+  if (event.target.matches('input, textarea, select')) updateNoChill();
+});
+ncRoot.addEventListener('change', event => {
+  if (event.target.matches('select')) updateNoChill();
+});
+
 // Language switching
 document.querySelectorAll('.lang-btn').forEach(btn => {
   btn.addEventListener('click', () => switchLanguage(btn.dataset.lang));
@@ -3251,7 +3933,7 @@ document.querySelectorAll('.lang-btn').forEach(btn => {
 // Hash change listener for browser navigation
 window.addEventListener('hashchange', function() {
   const hashTool = window.location.hash.slice(1);
-  const validTools = ['hop', 'yeast', 'converter', 'abv', 'color', 'pitch'];
+  const validTools = ['hop', 'yeast', 'converter', 'abv', 'color', 'pitch', 'no-chill'];
   if (validTools.includes(hashTool) && hashTool !== currentTool) {
     switchTool(hashTool);
   }
@@ -3269,7 +3951,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
   // Configura ferramenta inicial baseada na URL hash ou padrão (hop)
   const hashTool = window.location.hash.slice(1);
-  const validTools = ['hop', 'yeast', 'converter', 'abv', 'color', 'pitch'];
+  const validTools = ['hop', 'yeast', 'converter', 'abv', 'color', 'pitch', 'no-chill'];
   const initialTool = validTools.includes(hashTool) ? hashTool : 'hop';
   switchTool(initialTool);
   // Initialize color ruler
