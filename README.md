@@ -1,6 +1,6 @@
 # 🍺 Brewery Radar  
 
-**Brewery Radar** is an interactive web application designed for brewers and beer enthusiasts to visualize, compare, and calculate brewing parameters. It provides powerful tools for exploring hop and yeast profiles, density conversions, ABV calculations, beer color conversions, and pitching rate estimations—all in one modern and responsive interface.  
+**Brewery Radar** is an interactive web application designed for brewers and beer enthusiasts to visualize, compare, and calculate brewing parameters. It provides powerful tools for exploring hop and yeast profiles, density conversions, ABV calculations, beer color conversions, pitching rate estimations, and No-Chill bitterness calculations—all in one modern and responsive interface.
 
 ---
 
@@ -61,6 +61,37 @@
   - Pitching rate (Ale or Lager, standard or high).
 
 ![Pitch Rate Calculator](web-pitch-rate-calculator.png)  
+
+### 🌡️ No-Chill IBU Calculator
+- Enter pre-boil volume and specific gravity, post-boil volume, and total boil time to estimate the concentrated post-boil OG.
+- Add multiple hops by weight, actual alpha-acid percentage, and minutes remaining in the boil or elapsed after flameout (whirlpool/No-Chill).
+- Model cooling with Newton’s law (ambient temperature, thermal half-life, duration), or enter actual time/temperature measurements with linear interpolation.
+- Compare estimated IBU for instantaneous cooling against additional IBU from No-Chill; view the interactive cooling curve and each addition’s contribution.
+- Enter a target IBU to proportionally rescale all hop weights without changing their timing.
+
+Open the tool directly with `index.html#no-chill` (available in PT, EN and ES).
+
+#### Calculation method and assumptions
+
+All volumes must be at the same reference temperature, excluding transfer losses. Assume linear evaporation during the boil and conservation of gravity points:
+
+- `SG_post = 1 + (SG_pre - 1) × V_pre / V_post`.
+- For each boil addition, compute the time-average gravity over its boil exposure using the linear volume curve. For cooling, use the estimated post-boil gravity.
+- [Tinseth](https://www.realbeer.com/hops/research.html): `F(SG) = 1.65 × 0.000125^(SG - 1) / 4.15` and utilization at 100 °C is `F(SG) × (1 - exp(-0.04 × t))`, with time in minutes.
+- For a modeled cooling curve, `T(t) = T_ambient + (T_initial - T_ambient) × 2^(-t / half_life)`. Measured profiles are interpolated between entered points, never extrapolated.
+- The relative isomerization rate is `r(T) = exp[-11858 × (1/(T+273.15) - 1/373.15)]`, normalized to 100 °C using the kinetics from Malowicki & Shellhammer (2005), [DOI: 10.1021/jf0481296](https://doi.org/10.1021/jf0481296). Integrate it over the remaining cooling time for each addition, with trapezoids no wider than 0.5 min, to obtain equivalent minutes `E` at 100 °C.
+- Let `b` be boil exposure time (zero for cooling additions), and `A = 1000 × grams × (alpha_acids_percent / 100) / V_post` be added alpha acids in mg/L. Then `IBU_boil = A × F(SG_avg) × (1 - exp(-0.04 × b))` and `IBU_extra = A × F(SG_post) × exp(-0.04 × b) × (1 - exp(-0.04 × E))`. This retains the boil phase’s utilization instead of counting it twice. Sum each addition.
+- The reference assumes instantaneous cooling at flameout, so no post-flameout additions contribute to its IBU. Target weights are scaled by `target_IBU / estimated_total_IBU` when the total is positive.
+
+**Limitations:** this is an experimental hybrid model, not a laboratory-validated IBU measurement. Malowicki & Shellhammer used buffered samples at 90–130 °C; the lower-temperature behavior is extrapolated. Boiling is referenced to 100 °C, even when the actual boiling point differs. The model assumes available alpha acids remain in the wort and does not account for hop form, pH, trub/fermentation losses, iso-alpha-acid degradation, or nonuniform temperature. Removing hop solids does not necessarily remove dissolved acids. Large additions and slow cooling can give unrealistic predictions; calibrate against your brewery’s results.
+
+#### Calculator tests
+
+Run the pure calculation regression tests (Node.js 18+, no dependencies or build step):
+
+```bash
+node --test tests/no-chill.test.cjs
+```
 
 ---
 
