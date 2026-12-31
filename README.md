@@ -67,7 +67,8 @@
 - Add multiple hops by weight, actual alpha-acid percentage, and minutes remaining in the boil or elapsed after flameout (whirlpool/No-Chill).
 - Model cooling with Newton’s law (ambient temperature, thermal half-life, duration), or enter actual time/temperature measurements with linear interpolation.
 - Compare estimated IBU for instantaneous cooling against additional IBU from No-Chill; view the interactive cooling curve and each addition’s contribution.
-- Enter a target IBU to proportionally rescale all hop weights without changing their timing.
+- **Adjust timing (keep weight)**: preview the delayed addition time for each boil hop (before or after flameout) to match its estimated instantaneous-cooling IBU. The original recipe is not modified.
+- **Adjust weight (keep timing)**: enter a target IBU to proportionally rescale all hop weights without changing their timing.
 
 Open the tool directly with `index.html#no-chill` (available in PT, EN and ES).
 
@@ -82,6 +83,7 @@ All volumes must be at the same reference temperature, excluding transfer losses
 - The relative isomerization rate is `r(T) = exp[-11858 × (1/(T+273.15) - 1/373.15)]`, normalized to 100 °C using the kinetics from Malowicki & Shellhammer (2005), [DOI: 10.1021/jf0481296](https://doi.org/10.1021/jf0481296). Integrate it over the remaining cooling time for each addition, with trapezoids no wider than 0.5 min, to obtain equivalent minutes `E` at 100 °C.
 - Let `b` be boil exposure time (zero for cooling additions), and `A = 1000 × grams × (alpha_acids_percent / 100) / V_post` be added alpha acids in mg/L. Then `IBU_boil = A × F(SG_avg) × (1 - exp(-0.04 × b))` and `IBU_extra = A × F(SG_post) × exp(-0.04 × b) × (1 - exp(-0.04 × E))`. This retains the boil phase’s utilization instead of counting it twice. Sum each addition.
 - The reference assumes instantaneous cooling at flameout, so no post-flameout additions contribute to its IBU. Target weights are scaled by `target_IBU / estimated_total_IBU` when the total is positive.
+- Timing compensation preserves the weight and alpha-acid percentage of each boil addition and solves for its new addition time by bisection, using the same evaporation and cooling model. The delay may vary by addition and may move late boil hops to after flameout. There is no fixed 15–20-minute offset. Already planned post-flameout additions remain unchanged and their estimated IBU is included separately in the adjusted total. A zero-minute boil addition has zero reference IBU, so the model may suggest the end of the cooling curve; this does not guarantee comparable aroma or flavor. The compensation is a model estimate, not an experimentally validated equivalence.
 
 **Limitations:** this is an experimental hybrid model, not a laboratory-validated IBU measurement. Malowicki & Shellhammer used buffered samples at 90–130 °C; the lower-temperature behavior is extrapolated. Boiling is referenced to 100 °C, even when the actual boiling point differs. The model assumes available alpha acids remain in the wort and does not account for hop form, pH, trub/fermentation losses, iso-alpha-acid degradation, or nonuniform temperature. Removing hop solids does not necessarily remove dissolved acids. Large additions and slow cooling can give unrealistic predictions; calibrate against your brewery’s results.
 

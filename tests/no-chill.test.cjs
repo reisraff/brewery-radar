@@ -126,3 +126,79 @@ test('all No-Chill translation keys exist in PT, EN and ES', () => {
     for (const key of keys) assert.ok(translations[lang][key], `${lang}: ${key}`);
   }
 });
+
+test('timing compensation matches the quick-chill IBU of each boil addition', () => {
+  const hops = [60, 30, 20, 15, 10, 5, 0].map((time, i) =>
+    ({name: 'Hop ' + i, grams: 20 + i, alpha: 10 + i, stage: 'boil', time}));
+  const input = {...base, hops};
+  const result = nc.calculate(input);
+  const adjusted = nc.timingCompensation(input, result);
+  approximately(adjusted.total, result.base, 1e-7);
+  approximately(adjusted.reference, result.base);
+  adjusted.recommendations.forEach((hop, i) => {
+    approximately(hop.total, result.additions[i].base, 1e-7);
+    assert.equal(hop.grams, hops[i].grams);
+    assert.equal(hop.alpha, hops[i].alpha);
+    assert.equal(hop.name, hops[i].name);
+    assert.ok(hop.delay >= 0);
+  });
+  assert.equal(adjusted.recommendations[0].stage, 'boil');
+  approximately(adjusted.recommendations[0].time, 46.5, 0.1);
+  assert.equal(adjusted.recommendations[4].stage, 'cooling');
+  approximately(adjusted.recommendations[4].time, 7.1, 0.1);
+  assert.equal(adjusted.recommendations[6].time, input.curve.duration);
+  assert.equal(hops[0].time, 60); // preview does not modify recipe
+});
+
+test('slower cooling needs a larger delay than faster cooling', () => {
+  const slow = nc.timingCompensation(base).recommendations[0];
+  const fast = nc.timingCompensation({...base, curve: nc.newtonCurve(100, 25, 10, 720)}).recommendations[0];
+  assert.ok(slow.delay > fast.delay);
+  assert.ok(fast.delay > 0);
+});
+
+test('measured cooling curves support timing optimization, including hot whirlpool', () => {
+  const input = {...base, curve: nc.measuredCurve([[0, 100], [20, 100], [40, 85], [120, 25]]),
+    hops: [60, 30, 10, 1].map(time => ({grams: 30, alpha: 12, stage: 'boil', time}))};
+  const result = nc.calculate(input);
+  const adjusted = nc.timingCompensation(input);
+  approximately(adjusted.total, result.base, 1e-7);
+  adjusted.recommendations.forEach((hop, i) => approximately(hop.total, result.additions[i].base, 1e-7));
+});
+
+test('constant gravity and constant temperature reduce to the exact equivalent time shift', () => {
+  const input = {...base, preVolume: 35, curve: nc.measuredCurve([[0, 100], [20, 100]]),
+    hops: [60, 20, 10].map(time => ({grams: 30, alpha: 12, stage: 'boil', time}))};
+  const adjusted = nc.timingCompensation(input);
+  approximately(adjusted.total, adjusted.reference, 1e-7);
+  assert.equal(adjusted.recommendations[0].stage, 'boil');
+  approximately(adjusted.recommendations[0].time, 40);
+  approximately(adjusted.recommendations[1].time, 0);
+  assert.equal(adjusted.recommendations[2].stage, 'cooling');
+  approximately(adjusted.recommendations[2].time, 10);
+});
+
+test('existing cooling additions remain unchanged and their extra IBU remains visible', () => {
+  const input = {...base, hops: [...base.hops, {grams: 15, alpha: 7, stage: 'cooling', time: 20}]};
+  const result = nc.calculate(input);
+  const adjusted = nc.timingCompensation(input, result);
+  assert.equal(adjusted.recommendations[1].stage, 'cooling');
+  assert.equal(adjusted.recommendations[1].time, 20);
+  assert.equal(adjusted.recommendations[1].grams, 15);
+  approximately(adjusted.unchangedCoolingIbu, result.additions[1].total);
+  approximately(adjusted.total, result.base + adjusted.unchangedCoolingIbu, 1e-7);
+});
+
+test('instant cooling and zero-weight or zero-alpha hops need no timing shift', () => {
+  const instant = {...base, curve: nc.newtonCurve(100, 25, 60, 0)};
+  const adjusted = nc.timingCompensation(instant);
+  assert.equal(adjusted.recommendations[0].time, 60);
+  approximately(adjusted.total, adjusted.reference);
+  const zero = nc.timingCompensation({...base, hops: [
+    {grams: 0, alpha: 12, stage: 'boil', time: 60},
+    {grams: 30, alpha: 0, stage: 'boil', time: 10}
+  ]});
+  assert.equal(zero.total, 0);
+  assert.equal(zero.recommendations[0].delay, 0);
+  assert.equal(zero.recommendations[1].delay, 0);
+});

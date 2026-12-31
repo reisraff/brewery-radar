@@ -340,6 +340,8 @@
   .nc-row-result{background:#0f1530; border:1px solid #27305a; padding:10px; border-radius:8px; overflow-wrap:anywhere}
   .nc-row-result b{display:block; margin-bottom:6px}
   .nc-row-result span{font-size:13px; color:var(--muted)}
+  .nc-compensation{margin-top:12px; padding-top:12px; border-top:1px solid #27305a}
+  .nc-timing-result{margin-top:8px; padding:8px 10px; border-left:3px solid #93bdff; background:#192345; border-radius:4px; font-size:13px; color:#c6dcff; line-height:1.5}
   .nc-details{margin-top:14px; line-height:1.6; font-size:13px; color:var(--muted)}
   .nc-details summary{color:var(--text); cursor:pointer; font-weight:600}
   .nc-details a{color:#93bdff}
@@ -1107,9 +1109,23 @@
           </div>
           <p class="nc-help" data-i18n="nc_baseline_hint">O cenário de referência assume resfriamento instantâneo ao desligar, sem utilização de adições posteriores.</p>
           <div class="nc-chart"><canvas id="ncChart" role="img" aria-label="Cooling curve"></canvas></div>
-          <label for="ncTarget" data-i18n="nc_target">IBU desejado (opcional)</label>
-          <input id="ncTarget" type="number" min="0" max="1000" step="0.1" placeholder="30">
-          <p class="nc-help" id="ncTargetSummary"></p>
+          <div class="nc-compensation">
+            <label for="ncCompensationMode" data-i18n="nc_compensation">Compensação do No-Chill</label>
+            <select id="ncCompensationMode">
+              <option value="timing" data-i18n="nc_comp_timing">Ajustar tempo (manter quantidade)</option>
+              <option value="weight" data-i18n="nc_comp_weight">Ajustar quantidade (manter tempo)</option>
+            </select>
+            <div id="ncTimingFields">
+              <p class="nc-help" data-i18n="nc_timing_hint">Mantém os gramas e alfa-ácidos de cada adição de fervura e sugere quando adicionar para obter o mesmo IBU estimado com resfriamento imediato.</p>
+              <p class="nc-timing-result" id="ncTimingSummary"></p>
+              <p class="nc-help" data-i18n="nc_timing_limits">Os tempos são estimativas, não uma compensação fixa de 15–20 min. Adições já previstas após desligar ficam inalteradas; o modelo não prevê aroma e sabor.</p>
+            </div>
+            <div id="ncWeightFields" hidden>
+              <label for="ncTarget" data-i18n="nc_target">IBU desejado (opcional)</label>
+              <input id="ncTarget" type="number" min="0" max="1000" step="0.1" placeholder="30">
+              <p class="nc-help" id="ncTargetSummary"></p>
+            </div>
+          </div>
           <div id="ncPerHop" class="nc-results-list"></div>
         </div>
         <details class="nc-details">
@@ -1168,6 +1184,19 @@ const TRANSLATIONS = {
     nc_equivalent: "Tempo equivalente a 100 °C",
     nc_end_temp: "Temperatura final",
     nc_baseline_hint: "O cenário de referência assume resfriamento instantâneo ao desligar, sem utilização de adições posteriores.",
+    nc_compensation: "Compensação do No-Chill",
+    nc_comp_timing: "Ajustar tempo (manter quantidade)",
+    nc_comp_weight: "Ajustar quantidade (manter tempo)",
+    nc_timing_hint: "Mantém os gramas e alfa-ácidos de cada adição de fervura e sugere quando adicionar para obter o mesmo IBU estimado com resfriamento imediato.",
+    nc_timing_limits: "Os tempos são estimativas, não uma compensação fixa de 15–20 min. Adições já previstas após desligar ficam inalteradas; o modelo não prevê aroma e sabor.",
+    nc_timing_total: "Referência: {reference} IBU · com tempos ajustados: {adjusted} IBU.",
+    nc_timing_cooling_extra: "Inclui {ibu} IBU das adições pós-fervura mantidas.",
+    nc_timing_before: "{time} min antes de desligar",
+    nc_timing_after: "{time} min após desligar",
+    nc_timing_flameout: "Ao desligar",
+    nc_timing_delay: "{original} → {suggested} · atrasar {delay} min · manter {grams} g · {ibu} IBU estimados",
+    nc_timing_unchanged: "Adição pós-fervura mantida: {time} · {grams} g",
+    nc_timing_zero: "IBU de referência zero: o modelo sugere o fim do resfriamento; isso pode alterar o aroma.",
     nc_target: "IBU desejado (opcional)",
     nc_target_hint: "Informe um IBU alvo para redimensionar proporcionalmente todas as adições, sem alterar os tempos.",
     nc_invalid_target: "Informe um IBU alvo entre 0 e 1000.",
@@ -1354,6 +1383,19 @@ const TRANSLATIONS = {
     nc_equivalent: "Equivalent time at 100 °C",
     nc_end_temp: "Final temperature",
     nc_baseline_hint: "The reference scenario assumes instant cooling at flameout, with no utilization from later additions.",
+    nc_compensation: "No-Chill compensation",
+    nc_comp_timing: "Adjust timing (keep weight)",
+    nc_comp_weight: "Adjust weight (keep timing)",
+    nc_timing_hint: "Keep the weight and alpha acids of each boil addition and estimate when to add it to match the IBU predicted with immediate cooling.",
+    nc_timing_limits: "These are estimates, not a fixed 15–20 min offset. Existing post-flameout additions are unchanged; the model does not predict aroma or flavor.",
+    nc_timing_total: "Reference: {reference} IBU · adjusted timing: {adjusted} IBU.",
+    nc_timing_cooling_extra: "Includes {ibu} IBU from unchanged post-flameout additions.",
+    nc_timing_before: "{time} min before flameout",
+    nc_timing_after: "{time} min after flameout",
+    nc_timing_flameout: "At flameout",
+    nc_timing_delay: "{original} → {suggested} · delay {delay} min · keep {grams} g · estimated {ibu} IBU",
+    nc_timing_unchanged: "Post-flameout addition unchanged: {time} · {grams} g",
+    nc_timing_zero: "Zero reference IBU: the model suggests the end of cooling; this may change aroma.",
     nc_target: "Target IBU (optional)",
     nc_target_hint: "Enter a target IBU to scale all hop weights proportionally without changing their timing.",
     nc_invalid_target: "Enter a target IBU between 0 and 1000.",
@@ -1542,6 +1584,19 @@ const TRANSLATIONS = {
     nc_equivalent: "Tiempo equivalente a 100 °C",
     nc_end_temp: "Temperatura final",
     nc_baseline_hint: "El escenario de referencia supone enfriamiento instantáneo al apagar, sin utilización de adiciones posteriores.",
+    nc_compensation: "Compensación No-Chill",
+    nc_comp_timing: "Ajustar tiempo (mantener cantidad)",
+    nc_comp_weight: "Ajustar cantidad (mantener tiempo)",
+    nc_timing_hint: "Mantiene los gramos y alfa-ácidos de cada adición en hervor y estima cuándo añadirlos para igualar el IBU previsto con enfriamiento inmediato.",
+    nc_timing_limits: "Los tiempos son estimaciones, no un ajuste fijo de 15–20 min. Las adiciones posteriores al apagado no cambian; el modelo no predice aroma ni sabor.",
+    nc_timing_total: "Referencia: {reference} IBU · con tiempos ajustados: {adjusted} IBU.",
+    nc_timing_cooling_extra: "Incluye {ibu} IBU de las adiciones posteriores al apagado sin cambios.",
+    nc_timing_before: "{time} min antes de apagar",
+    nc_timing_after: "{time} min después de apagar",
+    nc_timing_flameout: "Al apagar",
+    nc_timing_delay: "{original} → {suggested} · retrasar {delay} min · mantener {grams} g · {ibu} IBU estimados",
+    nc_timing_unchanged: "Adición posterior al apagado sin cambios: {time} · {grams} g",
+    nc_timing_zero: "IBU de referencia cero: el modelo sugiere el fin del enfriamiento; esto puede cambiar el aroma.",
     nc_target: "IBU objetivo (opcional)",
     nc_target_hint: "Introduce un IBU objetivo para escalar proporcionalmente todas las cantidades, sin cambiar los tiempos.",
     nc_invalid_target: "Introduce un IBU objetivo entre 0 y 1000.",
@@ -3735,6 +3790,56 @@ const NoChill = (() => {
       equivalent: totalEquivalent, endTemp: curve.temperatureAt(curve.duration)};
   }
 
+  // Invert the same IBU model per boil addition, preserving weight and alpha.
+  // The quick-chill contribution is the target, not the original No-Chill total.
+  // Already-planned post-flameout additions are kept as-is.
+  function timingCompensation(input, result = calculate(input)) {
+    const {preVolume, preGravity, postVolume, boilDuration, curve, hops} = input;
+    const postFactor = gravityFactor(result.postGravity);
+    const coolingUse = postFactor * -Math.expm1(-RATE_CONSTANT * result.equivalent);
+    const boilUse = minutes =>
+      gravityFactor(averageBoilGravity(preVolume, preGravity, postVolume, boilDuration, minutes)) *
+      -Math.expm1(-RATE_CONSTANT * minutes);
+    const totalUse = minutes => boilUse(minutes) + Math.exp(-RATE_CONSTANT * minutes) * coolingUse;
+    const coolingUseAt = minutes => postFactor * -Math.expm1(-RATE_CONSTANT * equivalentMinutes(curve, minutes));
+    // Bisection also handles a measured temperature curve and unequal evaporation.
+    function bisect(low, high, belowTarget) {
+      for (let i = 0; i < 38; i++) {
+        const middle = (low + high) / 2;
+        if (belowTarget(middle)) low = middle;
+        else high = middle;
+      }
+      return (low + high) / 2;
+    }
+    const cache = new Map();
+    const adjustedHops = hops.map(hop => {
+      if (hop.stage !== 'boil' || !hop.grams || !hop.alpha || !result.equivalent)
+        return {...hop};
+      if (!cache.has(hop.time)) {
+        const target = boilUse(hop.time);
+        let timing;
+        if (target === 0) timing = {stage: 'cooling', time: curve.duration};
+        else if (target === coolingUse) timing = {stage: 'boil', time: 0};
+        else if (target > coolingUse) timing = {stage: 'boil',
+          time: bisect(0, hop.time, minutes => totalUse(minutes) < target)};
+        else timing = {stage: 'cooling',
+          time: bisect(0, curve.duration, minutes => coolingUseAt(minutes) > target)};
+        cache.set(hop.time, timing);
+      }
+      return {...hop, ...cache.get(hop.time)};
+    });
+    const adjusted = calculate({...input, hops: adjustedHops});
+    const recommendations = adjusted.additions.map((hop, i) => ({
+      ...hop, originalStage: hops[i].stage, originalTime: hops[i].time,
+      delay: hops[i].stage === 'cooling' ? 0 : hop.stage === 'boil'
+        ? hops[i].time - hop.time : hops[i].time + hop.time,
+      reference: result.additions[i].base
+    }));
+    return {recommendations, reference: result.base, total: adjusted.total,
+      unchangedCoolingIbu: recommendations.reduce((sum, hop) =>
+        sum + (hop.originalStage === 'cooling' ? hop.total : 0), 0)};
+  }
+
   // Proportionally scale all additions; never divide by zero.
   function targetScale(result, target) {
     if (!Number.isFinite(target) || target < 0 || result.total <= 0) return null;
@@ -3742,7 +3847,7 @@ const NoChill = (() => {
   }
 
   return {relativeRate, newtonCurve, measuredCurve, equivalentMinutes,
-    averageBoilGravity, calculate, targetScale};
+    averageBoilGravity, calculate, targetScale, timingCompensation};
 })();
 // END NO-CHILL MODEL
 
@@ -3859,13 +3964,14 @@ function updateNoChill() {
 
   try {
     const curve = ncReadCurve();
-    const result = NoChill.calculate({
+    const input = {
       preVolume: ncGet('ncPreVolume').valueAsNumber,
       preGravity: ncGet('ncPreGravity').valueAsNumber,
       postVolume: ncGet('ncPostVolume').valueAsNumber,
       boilDuration: ncGet('ncBoilTime').valueAsNumber,
       curve, hops
-    });
+    };
+    const result = NoChill.calculate(input);
     ncGet('ncError').hidden = true;
     ncGet('ncResults').hidden = false;
     ncGet('ncPostGravity').textContent = result.postGravity.toFixed(3);
@@ -3875,10 +3981,24 @@ function updateNoChill() {
     ncGet('ncEquivalent').textContent = format(result.equivalent) + ' min';
     ncGet('ncEndTemp').textContent = format(result.endTemp) + ' °C';
 
+    const timingMode = ncGet('ncCompensationMode').value === 'timing';
+    ncGet('ncTimingFields').hidden = !timingMode;
+    ncGet('ncWeightFields').hidden = timingMode;
+    const compensation = timingMode ? NoChill.timingCompensation(input, result) : null;
+    const timeLabel = (stage, time) => time === 0 ? t.nc_timing_flameout :
+      t[stage === 'boil' ? 'nc_timing_before' : 'nc_timing_after'].replace('{time}', format(time));
+    if (compensation) {
+      ncGet('ncTimingSummary').textContent = t.nc_timing_total
+        .replace('{reference}', format(compensation.reference))
+        .replace('{adjusted}', format(compensation.total)) +
+        (compensation.unchangedCoolingIbu > 0 ? ' ' + t.nc_timing_cooling_extra
+          .replace('{ibu}', format(compensation.unchangedCoolingIbu)) : '');
+    }
+
     const targetInput = ncGet('ncTarget');
     const target = targetInput.valueAsNumber;
     const validTarget = !targetInput.validity.badInput && Number.isFinite(target) && target >= 0 && target <= 1000;
-    const scale = validTarget ? NoChill.targetScale(result, target) : null;
+    const scale = !timingMode && validTarget ? NoChill.targetScale(result, target) : null;
     const targetSummary = ncGet('ncTargetSummary');
     if (!targetInput.value && !targetInput.validity.badInput) targetSummary.textContent = t.nc_target_hint;
     else if (!validTarget) targetSummary.textContent = t.nc_invalid_target;
@@ -3899,6 +4019,26 @@ function updateNoChill() {
         (hop.stage === 'cooling' ? ' · ' + t.nc_added_at + ' ' + format(hop.additionTemp) + ' °C' : '') +
         (scale !== null ? ' · ' + t.nc_adjusted + ': ' + format(hop.grams * scale) + ' g' : '');
       row.append(title, details);
+      if (compensation) {
+        const recommended = compensation.recommendations[index];
+        const timing = document.createElement('div');
+        timing.className = 'nc-timing-result';
+        if (hop.stage === 'cooling') {
+          timing.textContent = t.nc_timing_unchanged
+            .replace('{time}', timeLabel(hop.stage, hop.time))
+            .replace('{grams}', format(hop.grams));
+        } else {
+          timing.textContent = t.nc_timing_delay
+            .replace('{original}', timeLabel(hop.stage, hop.time))
+            .replace('{suggested}', timeLabel(recommended.stage, recommended.time))
+            .replace('{delay}', format(recommended.delay))
+            .replace('{grams}', format(hop.grams))
+            .replace('{ibu}', format(recommended.total));
+          if (hop.time === 0 && recommended.delay > 0)
+            timing.textContent += ' ' + t.nc_timing_zero;
+        }
+        row.appendChild(timing);
+      }
       list.appendChild(row);
     });
     if (currentTool === 'no-chill') ncRenderChart(curve, result.additions, t);
